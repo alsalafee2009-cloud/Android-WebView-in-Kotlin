@@ -8,8 +8,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.webkit.WebSettingsCompat
-import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 
 class MainActivity : AppCompatActivity() {
@@ -52,6 +50,13 @@ class MainActivity : AppCompatActivity() {
                 }
                 return super.shouldInterceptRequest(view, request)
             }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (isDarkMode) {
+                    applyDarkMode(true)
+                }
+            }
         }
 
         webView.loadUrl("https://www.google.com")
@@ -68,13 +73,25 @@ class MainActivity : AppCompatActivity() {
 
         btnDarkMode.setOnClickListener {
             isDarkMode = !isDarkMode
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, isDarkMode)
-                Toast.makeText(this, if (isDarkMode) "تم تفعيل الوضع الليلي" else "تم إيقاف الوضع الليلي", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this, "جهازك لا يدعم التعتيم التلقائي للمواقع", Toast.LENGTH_SHORT).show()
-            }
+            applyDarkMode(isDarkMode)
+            Toast.makeText(
+                this,
+                if (isDarkMode) "تم تفعيل الوضع الليلي" else "تم إيقاف الوضع الليلي",
+                Toast.LENGTH_SHORT
+            ).show()
         }
+    }
+
+    private fun applyDarkMode(enable: Boolean) {
+        val filter = if (enable) "invert(1) hue-rotate(180deg)" else "none"
+        val bg = if (enable) "#121212" else "#ffffff"
+        val js = """
+            (function() {
+                document.documentElement.style.filter = '$filter';
+                document.documentElement.style.backgroundColor = '$bg';
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(js, null)
     }
 
     override fun onBackPressed() {
